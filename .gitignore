@@ -1,0 +1,24 @@
+# UE 编译缓存
+DerivedDataCache/
+Saved/
+Intermediate/
+Binaries/
+.vs/
+*.pdb
+*.log
+*.sln.cache
+
+# 美术资源忽略
+Content/Textures/
+Content/Meshes/
+Content/Materials/
+Content/Sounds/
+Content/Animations/
+Content/Media/
+
+# 临时文件
+*.bak
+*.tmp
+*.sav
+AutomatedTesting/
+Platforms/
