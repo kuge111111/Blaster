@@ -12,6 +12,7 @@
 #include "Casing.h"
 #include "Engine/SkeletalMeshSocket.h"
 #include "Blaster/PlayerController/BlasterPlayerController.h"
+#include "Blaster/BlasterComponents/CombatComponent.h"
 
 
 // Sets default values
@@ -29,6 +30,10 @@ AWeapon::AWeapon()
 	WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Ignore);
 	WeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
+	WeaponMesh->SetCustomDepthStencilValue(CUSTOM_DEPTH_BLUE);
+	WeaponMesh->MarkRenderStateDirty();
+	EnableCustomDepth(true);
+
 	AreaSphere = CreateDefaultSubobject<USphereComponent>(TEXT("AreaSphere"));
 	AreaSphere->SetupAttachment(RootComponent);
 	AreaSphere->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Ignore);
@@ -36,6 +41,14 @@ AWeapon::AWeapon()
 
 	PickupWidget = CreateDefaultSubobject<UWidgetComponent>(TEXT("PickupWidget"));
 	PickupWidget->SetupAttachment(RootComponent);
+}
+
+void AWeapon::EnableCustomDepth(bool bEnable)
+{
+	if (WeaponMesh)
+	{
+		WeaponMesh->SetRenderCustomDepth(bEnable);  
+	}
 }
 
 // Called when the game starts or when spawned
@@ -118,6 +131,11 @@ void AWeapon::SpendRound()
 	
 void AWeapon::OnRep_Ammo()
 {
+	BlasterOwnerCharacter = BlasterOwnerCharacter == nullptr ? Cast<ABlasterCharacter>(GetOwner()) : BlasterOwnerCharacter;
+	if (BlasterOwnerCharacter && BlasterOwnerCharacter->GetCombat() && IsFull())
+	{
+		BlasterOwnerCharacter->GetCombat()->JumpToShotgunEnd();
+	}
 	SetHUDAmmo();
 }
 
@@ -155,6 +173,7 @@ void AWeapon::SetWeaponState(EWeaponState State)
 			GetWeaponMesh()->SetEnableGravity(true);
 			GetWeaponMesh()->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Ignore);
 		}
+		EnableCustomDepth(false);
 		break;
 	case EWeaponState::EMS_Dropped:
 		if (HasAuthority())
@@ -167,6 +186,10 @@ void AWeapon::SetWeaponState(EWeaponState State)
 		WeaponMesh->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
 		WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Ignore);
 		WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECollisionResponse::ECR_Ignore);
+
+		//WeaponMesh->SetCustomDepthStencilValue(CUSTOM_DEPTH_BLUE); 博主加这句了 ， 我没加 ，因为这句多余，构造函数里已经赋值了
+		//WeaponMesh->MarkRenderStateDirty(); 博主加这 我没加这句了 ，因为这句多余，构造函数里已经赋值了
+		EnableCustomDepth(true);
 		break;
 	}
 }
@@ -186,6 +209,7 @@ void AWeapon::OnRep_WeaponState()
 			GetWeaponMesh()->SetEnableGravity(true);
 			GetWeaponMesh()->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Ignore);
 		}
+		EnableCustomDepth(false);
 		break;
 	case EWeaponState::EMS_Dropped:
 		GetWeaponMesh()->SetSimulatePhysics(true);
@@ -194,6 +218,10 @@ void AWeapon::OnRep_WeaponState()
 		WeaponMesh->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
 		WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Ignore);
 		WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECollisionResponse::ECR_Ignore);
+
+		//WeaponMesh->SetCustomDepthStencilValue(CUSTOM_DEPTH_BLUE); 博主加这句了 ， 我没加 ，因为这句多余，构造函数里已经赋值了
+		//WeaponMesh->MarkRenderStateDirty(); 博主加这 我没加这句了 ，因为这句多余，构造函数里已经赋值了
+		EnableCustomDepth(true);
 		break;
 	}
 }
@@ -256,4 +284,9 @@ void AWeapon::AddAmmo(int32 AmmoToAdd)
 bool AWeapon::IsEmpty()
 {
 	return Ammo <= 0;
+}
+
+bool AWeapon::IsFull()
+{
+	return Ammo == MagCapacity;
 }

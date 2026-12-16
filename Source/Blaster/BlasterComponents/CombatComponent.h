@@ -21,8 +21,12 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
+
 	//进行装备武器逻辑，处理武器状态、挂接到手上、关闭拾取UI
 	void EquipWeapon(class AWeapon* WeaponToEquip);
+
+
+
 
 	void Reload();
 
@@ -30,6 +34,20 @@ public:
 	void FinishReloading();
 
 	void FireButtonPressed(bool bPressed);
+
+	UFUNCTION(BlueprintCallable)
+	void ShotgunShellReload();
+
+	void JumpToShotgunEnd();
+
+	UFUNCTION(BlueprintCallable)
+	void ThrowGrenadeFinished();
+
+	UFUNCTION(BlueprintCallable)
+	void LaunchGrenade();
+
+	UFUNCTION(Server , Reliable)
+	void ServerLaunchGrenade(const FVector_NetQuantize& Target);
 protected:
 	virtual void BeginPlay() override;
 
@@ -61,6 +79,22 @@ protected:
 
 	void HandleReload();
 	int32 AmountToReload();
+
+	void ThrowGrenade();
+
+	UFUNCTION(Server,Reliable)
+	void ServerThrowGrenade();
+
+	UPROPERTY(EditAnywhere)
+	TSubclassOf<class AProjectile> GrenadeClass;
+
+	void DropEquippedWeapon();
+	void AttachActorToRightHand(AActor* ActorToAttach);
+	void AttachActorToLeftHand(AActor* ActorToAttach);
+	void UpdateCarriedAmmo();
+	void PlayEquipWeaponSound();
+	void ReloadEmptyWeapon();
+	void ShowAttachedGrenade(bool bShowGrenade);
 private:
 	UPROPERTY()
 	class ABlasterCharacter* Character;
@@ -138,7 +172,13 @@ private:
 
 	 UPROPERTY(EditAnywhere)
 	 int32 StartingShotgunAmmo = 0;
+
+	 UPROPERTY(EditAnywhere)
+	 int32 StartingSniperAmmo = 0;
 	
+	 UPROPERTY(EditAnywhere)
+	 int32 StartingGrenadeLauncherAmmo = 0;
+
 	 void InitializeCarriedAmmo();
 
 	 UPROPERTY(ReplicatedUsing = OnRep_CombatState)
@@ -148,7 +188,20 @@ private:
 	 void OnRep_CombatState();
 
 	 void UpdateAmmoValues();
-public:	
+	 void UpdateShotgunAmmoValues();
+	  
+	 UPROPERTY(ReplicatedUsing = OnRep_Grenades)
+	 int32 Grenades = 4;
 
+	 UFUNCTION()
+	 void OnRep_Grenades();
+
+	 UPROPERTY(EditAnywhere)
+	 int32 MaxGrenades = 4;
+
+
+	 void UpdateHUDGrenades();
+public:	
+	FORCEINLINE int32 GetGrenades() const { return Grenades; }
 		
 };
