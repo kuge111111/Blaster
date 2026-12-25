@@ -43,13 +43,7 @@ AWeapon::AWeapon()
 	PickupWidget->SetupAttachment(RootComponent);
 }
 
-void AWeapon::EnableCustomDepth(bool bEnable)
-{
-	if (WeaponMesh)
-	{
-		WeaponMesh->SetRenderCustomDepth(bEnable);  
-	}
-}
+
 
 // Called when the game starts or when spawned
 void AWeapon::BeginPlay()
@@ -71,6 +65,8 @@ void AWeapon::BeginPlay()
 
 }
 
+
+
 // Called every frame
 void AWeapon::Tick(float DeltaTime)
 {
@@ -89,7 +85,13 @@ void AWeapon::Tick(float DeltaTime)
 }
 
 
-
+ void AWeapon::EnableCustomDepth(bool bEnable)
+ {
+	 if (WeaponMesh)
+	 {
+		 WeaponMesh->SetRenderCustomDepth(bEnable);
+	 }
+ }
 
 
 void AWeapon::OnSphereOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
@@ -149,82 +151,99 @@ void AWeapon::OnRep_Owner()
 	}
 	else
 	{
-		SetHUDAmmo();
+		BlasterOwnerCharacter = BlasterOwnerCharacter == nullptr ? Cast<ABlasterCharacter>(Owner) : BlasterOwnerCharacter;
+		if (BlasterOwnerCharacter && BlasterOwnerCharacter->GetEquippedWeapon() && BlasterOwnerCharacter->GetEquippedWeapon() == this)
+		{
+			SetHUDAmmo();
+		}
 	}
 }
-
 
 
 void AWeapon::SetWeaponState(EWeaponState State)
 {
 	WeaponState = State;
-
-	switch (WeaponState)
-	{
-	case EWeaponState::EMS_Equipped:
-		ShowPickupWidget(false);
-		AreaSphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		GetWeaponMesh()->SetSimulatePhysics(false);
-		GetWeaponMesh()->SetEnableGravity(false);
-		GetWeaponMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		if (WeaponType == EWeaponType::EWT_SubmachineGun)
-		{
-			GetWeaponMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-			GetWeaponMesh()->SetEnableGravity(true);
-			GetWeaponMesh()->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Ignore);
-		}
-		EnableCustomDepth(false);
-		break;
-	case EWeaponState::EMS_Dropped:
-		if (HasAuthority())
-		{
-			AreaSphere->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		}
-		GetWeaponMesh()->SetSimulatePhysics(true);
-		GetWeaponMesh()->SetEnableGravity(true);
-		GetWeaponMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-		WeaponMesh->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
-		WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Ignore);
-		WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECollisionResponse::ECR_Ignore);
-
-		//WeaponMesh->SetCustomDepthStencilValue(CUSTOM_DEPTH_BLUE); 博主加这句了 ， 我没加 ，因为这句多余，构造函数里已经赋值了
-		//WeaponMesh->MarkRenderStateDirty(); 博主加这 我没加这句了 ，因为这句多余，构造函数里已经赋值了
-		EnableCustomDepth(true);
-		break;
-	}
+	OnWeaponStateSet();
 }
 
 void AWeapon::OnRep_WeaponState()
 {
+	OnWeaponStateSet();
+}
+
+void AWeapon::OnWeaponStateSet()
+{
 	switch (WeaponState)
 	{
 	case EWeaponState::EMS_Equipped:
-		ShowPickupWidget(false);
-		GetWeaponMesh()->SetSimulatePhysics(false);
-		GetWeaponMesh()->SetEnableGravity(false);
-		GetWeaponMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		if (WeaponType == EWeaponType::EWT_SubmachineGun)
-		{
-			GetWeaponMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-			GetWeaponMesh()->SetEnableGravity(true);
-			GetWeaponMesh()->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Ignore);
-		}
-		EnableCustomDepth(false);
+		OnEquipped();
+		break;
+	case EWeaponState::EMS_EquippedSecondary:
+		OnEquippedSecondary();
 		break;
 	case EWeaponState::EMS_Dropped:
-		GetWeaponMesh()->SetSimulatePhysics(true);
-		GetWeaponMesh()->SetEnableGravity(true);
-		GetWeaponMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-		WeaponMesh->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
-		WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Ignore);
-		WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECollisionResponse::ECR_Ignore);
-
-		//WeaponMesh->SetCustomDepthStencilValue(CUSTOM_DEPTH_BLUE); 博主加这句了 ， 我没加 ，因为这句多余，构造函数里已经赋值了
-		//WeaponMesh->MarkRenderStateDirty(); 博主加这 我没加这句了 ，因为这句多余，构造函数里已经赋值了
-		EnableCustomDepth(true);
+		OnDropped();
 		break;
 	}
 }
+
+void AWeapon::OnEquipped()
+{
+	ShowPickupWidget(false);
+	AreaSphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetWeaponMesh()->SetSimulatePhysics(false);
+	GetWeaponMesh()->SetEnableGravity(false);
+	GetWeaponMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (WeaponType == EWeaponType::EWT_SubmachineGun)
+	{
+		GetWeaponMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		GetWeaponMesh()->SetEnableGravity(true);
+		GetWeaponMesh()->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Ignore);
+	}
+	EnableCustomDepth(false);
+
+}
+
+void AWeapon::OnDropped()
+{
+	if (HasAuthority())
+	{
+		AreaSphere->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	}
+	GetWeaponMesh()->SetSimulatePhysics(true);
+	GetWeaponMesh()->SetEnableGravity(true);
+	GetWeaponMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	WeaponMesh->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
+	WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Ignore);
+	WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECollisionResponse::ECR_Ignore);
+
+	WeaponMesh->SetCustomDepthStencilValue(CUSTOM_DEPTH_BLUE);
+	WeaponMesh->MarkRenderStateDirty();
+	EnableCustomDepth(true);
+}
+
+void AWeapon::OnEquippedSecondary()
+{
+	ShowPickupWidget(false);
+	AreaSphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetWeaponMesh()->SetSimulatePhysics(false);
+	GetWeaponMesh()->SetEnableGravity(false);
+	GetWeaponMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (WeaponType == EWeaponType::EWT_SubmachineGun)
+	{
+		GetWeaponMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		GetWeaponMesh()->SetEnableGravity(true);
+		GetWeaponMesh()->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Ignore);
+	}
+	EnableCustomDepth(true);
+	if (WeaponMesh)
+	{
+		WeaponMesh->SetCustomDepthStencilValue(CUSTOM_DEPTH_TAN);
+		WeaponMesh->MarkRenderStateDirty();
+	}
+}
+
+
 
 // 控制拾取提示UI显示或者隐藏
 void AWeapon::ShowPickupWidget(bool bShowWidget)

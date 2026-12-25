@@ -24,9 +24,7 @@ public:
 
 	//进行装备武器逻辑，处理武器状态、挂接到手上、关闭拾取UI
 	void EquipWeapon(class AWeapon* WeaponToEquip);
-
-
-
+	void SwapWeapons();
 
 	void Reload();
 
@@ -48,6 +46,8 @@ public:
 
 	UFUNCTION(Server , Reliable)
 	void ServerLaunchGrenade(const FVector_NetQuantize& Target);
+
+	void PickupAmmo(EWeaponType WeaponType, int32 AmmoAmount); 
 protected:
 	virtual void BeginPlay() override;
 
@@ -60,7 +60,8 @@ protected:
 	UFUNCTION()
 	void OnRep_EquippedWeapon();
 
-	
+	UFUNCTION()
+	void OnRep_SecondaryWeapon();
 
 	void Fire();
 	
@@ -91,10 +92,14 @@ protected:
 	void DropEquippedWeapon();
 	void AttachActorToRightHand(AActor* ActorToAttach);
 	void AttachActorToLeftHand(AActor* ActorToAttach);
+	void AttachActorToBackpack(AActor* ActorToAttach);
 	void UpdateCarriedAmmo();
-	void PlayEquipWeaponSound();
+	void PlayEquipWeaponSound(AWeapon* WeaponToEquip);
 	void ReloadEmptyWeapon();
 	void ShowAttachedGrenade(bool bShowGrenade);
+	void EquipPrimaryWeapon(AWeapon* WeaponToEquip);
+	void EquipSecondaryWeapon(AWeapon* WeaponToEquip);
+
 private:
 	UPROPERTY()
 	class ABlasterCharacter* Character;
@@ -105,6 +110,9 @@ private:
 
 	UPROPERTY(ReplicatedUsing = OnRep_EquippedWeapon)
 	 AWeapon* EquippedWeapon;
+
+	UPROPERTY(ReplicatedUsing = OnRep_SecondaryWeapon)
+	 AWeapon* SecondaryWeapon;
 
 	 UPROPERTY(Replicated)
 	 bool bAiming;
@@ -159,6 +167,9 @@ private:
 	 TMap<EWeaponType, int32> CarriedAmmoMap; //哈希数在服务器和客户端算出来的索引可能不一样
 
 	 UPROPERTY(EditAnywhere)
+	 int32 MaxCarriedAmmo = 500; 
+
+	 UPROPERTY(EditAnywhere)
 	 int32 StartingARAmmo = 30;
 
 	 UPROPERTY(EditAnywhere)
@@ -201,7 +212,9 @@ private:
 
 
 	 void UpdateHUDGrenades();
+
+	 
 public:	
 	FORCEINLINE int32 GetGrenades() const { return Grenades; }
-		
+	bool ShouldSwapWeapons();
 };

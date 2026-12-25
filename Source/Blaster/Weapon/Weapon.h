@@ -13,6 +13,7 @@ enum class EWeaponState : uint8
 {
 	EMS_Initial  UMETA(DisplayName = "Initial State"),
 	EMS_Equipped UMETA(DisplayName = "Equipped"),
+	EMS_EquippedSecondary UMETA(DisplayName = "Equipped Secondary"),
 	EMS_Dropped UMETA(DisplayName = "Dropped"),
 
 	EMS_MAX UMETA(DisplayName = "DefaultMax")
@@ -74,9 +75,14 @@ public:
 	* 启用或禁用自定义深度
 	*/
 	void EnableCustomDepth(bool bEnable);
+
+	bool bDestroyWeapon = false;
 protected:
 	virtual void BeginPlay() override;
-
+	virtual void OnWeaponStateSet();
+	virtual void OnEquipped();
+	virtual void OnDropped();
+	virtual void OnEquippedSecondary();
 	UFUNCTION()
 	virtual void OnSphereOverlap(
 		UPrimitiveComponent* OverlappedComp,
